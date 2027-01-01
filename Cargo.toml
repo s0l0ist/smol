@@ -15,6 +15,10 @@ keywords = ["async", "await", "future", "io", "networking"]
 categories = ["asynchronous", "concurrency", "network-programming"]
 exclude = ["/.*"]
 
+[features]
+default = []
+preempt = ["dep:async-task", "dep:preempt", "dep:preempt-sched"]
+
 [dependencies]
 async-channel = "2.0.0"
 async-executor = "1.5.0"
@@ -27,6 +31,11 @@ futures-lite = "2.0.0"
 
 [target.'cfg(not(target_os = "espidf"))'.dependencies]
 async-process = "2.0.0"
+
+[target.'cfg(any(unix, windows))'.dependencies]
+async-task = { version = "4.7.0", optional = true }
+preempt = { path = "../preempt/crates/preempt", optional = true }
+preempt-sched = { path = "../preempt/crates/preempt-sched", optional = true }
 
 [dev-dependencies]
 anyhow = "1"
@@ -59,3 +68,8 @@ timerfd = "1"
 
 [target.'cfg(windows)'.dev-dependencies]
 uds_windows = "1"
+
+[[bench]]
+name = "preempt_latency"
+harness = false
+required-features = ["preempt"]

@@ -9,15 +9,20 @@ use futures_lite::future;
 
 /// Spawns a task onto the global executor (single-threaded by default).
 ///
-/// There is a global executor that gets lazily initialized on first use. It is included in this
-/// library for convenience when writing unit tests and small programs, but it is otherwise
-/// more advisable to create your own [`Executor`].
+/// When called from within an active [`runtime::Runtime`](crate::runtime::Runtime)
+/// context (inside [`Runtime::block_on`](crate::runtime::Runtime::block_on),
+/// [`Runtime::enter`](crate::runtime::Runtime::enter), or a task running on a
+/// `Runtime` worker), this spawns onto that active runtime instead (inheriting any
+/// active fair group when preemption is enabled).
 ///
-/// By default, the global executor is run by a single background thread, but you can also
-/// configure the number of threads by setting the `SMOL_THREADS` environment variable.
+/// Outside an active runtime, tasks are spawned onto a lazily initialized global
+/// executor. By default, the global executor is run by a single background thread,
+/// configurable via the `SMOL_THREADS` environment variable. For larger programs,
+/// prefer creating an explicit [`runtime::Runtime`](crate::runtime::Runtime) or
+/// [`Executor`].
 ///
-/// Since the executor is kept around forever, `drop` is not called for tasks when the program
-/// exits.
+/// Since the global executor is kept around forever, `drop` is not called for
+/// global tasks when the program exits.
 ///
 /// # Examples
 ///
@@ -31,6 +36,10 @@ use futures_lite::future;
 /// });
 /// ```
 pub fn spawn<T: Send + 'static>(future: impl Future<Output = T> + Send + 'static) -> Task<T> {
+    if let Some(handle) = crate::runtime::Handle::try_current() {
+        return handle.spawn(future);
+    }
+
     static GLOBAL: OnceLock<Executor<'_>> = OnceLock::new();
 
     fn global() -> &'static Executor<'static> {

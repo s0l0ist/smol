@@ -30,6 +30,15 @@
 //!
 //! There's a lot more in the [examples] directory.
 //!
+//! # Runtime builder and optional features
+//!
+//! Use [`runtime::Builder`] to configure an owned multi-threaded [`runtime::Runtime`]
+//! whose context is automatically picked up by [`spawn`] and [`runtime::Handle::current`].
+//!
+//! - `preempt`: Enables experimental opt-in preemptive scheduling and weighted fair
+//!   groups via `runtime::Builder::enable_preempt` (Unix and Windows only). When
+//!   disabled, zero preemption dependencies or code are compiled into `smol`.
+//!
 //! [`async-compat`]: https://docs.rs/async-compat/latest/async_compat/
 //! [`smol-macros`]: https://docs.rs/smol-macros/latest/smol_macros/
 //! [examples]: https://github.com/smol-rs/smol/tree/master/examples
@@ -45,6 +54,9 @@
 
 #[cfg(doctest)]
 doc_comment::doctest!("../README.md");
+
+#[cfg(all(feature = "preempt", not(doc), not(any(unix, windows))))]
+compile_error!("The `preempt` feature is only currently supported on Unix and Windows.");
 
 #[doc(inline)]
 pub use {
@@ -62,6 +74,7 @@ pub use {async_channel as channel, async_fs as fs, async_lock as lock, async_net
 pub use async_process as process;
 
 pub mod prelude;
+pub mod runtime;
 
 mod spawn;
 pub use spawn::spawn;
